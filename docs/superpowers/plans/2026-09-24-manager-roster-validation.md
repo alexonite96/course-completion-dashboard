@@ -1504,4 +1504,9 @@ Expected: after this upload, the "Manager roster" button shows no count badge at
 Open one of the manager-view links from the "Manager links" panel (e.g. `/onboarding/m/maria-rivera`).
 Expected: unchanged from before this plan — still works exactly as it did, since this feature never touches `manager_slug` or the manager-view route.
 
+- [ ] **Step 8: Verify that removing a manager from the roster is reflected, not just adding one**
+
+Every prior upload in this checklist only ever *adds* a manager to the roster (Step 4, Step 6) — none of them exercise the roster's actual replace/delete behavior end-to-end. Using the same "Manager roster" panel, upload a roster xlsx that now **omits** "Maria Rivera" (build one with the same `scripts/make-onboarding-sample.mjs` pattern, removing her row from the `managers` array — or removing the Kevin Tan row you added in Step 6, so only one manager is present either way — and rerunning the script).
+Expected: after this upload, Jane Cooper and Sofia Marin (both under "Maria Rivera") now show up in the "Unmatched hiring managers" table and the button's badge count increases accordingly — confirming the upload genuinely replaced the roster's contents rather than merging into it.
+
 No commit for this task — it's verification, not code changes. If any step reveals a bug, fix it in the relevant task's files, re-run that task's tests, and re-verify from the affected step.
