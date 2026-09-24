@@ -2,6 +2,9 @@ import type {
   CompletionRowInput,
   CompletionUploadResponse,
   HireRecord,
+  ManagerRosterResponse,
+  ManagerRosterRowInput,
+  ManagerRosterUploadResponse,
   MasterParseResult,
   MasterUploadResponse,
   RolePlanMappingInput,
@@ -46,3 +49,12 @@ export const addMappingRule = (rule: RolePlanMappingInput) =>
 
 export const deleteMappingRule = (id: number) =>
   fetch(`/api/onboarding/mapping/${id}`, { method: 'DELETE' }).then((r) => json<{ ok: boolean }>(r));
+
+export const fetchManagerRoster = () => fetch('/api/onboarding/managers').then((r) => json<ManagerRosterResponse>(r));
+
+export const uploadManagerRoster = (body: { filename: string; rows: ManagerRosterRowInput[] }) =>
+  fetch('/api/onboarding/uploads/manager-roster', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then((r) => json<ManagerRosterUploadResponse>(r));
