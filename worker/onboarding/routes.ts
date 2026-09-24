@@ -3,6 +3,9 @@ import { Hono } from 'hono';
 import type {
   CompletionRowInput,
   CompletionUploadResponse,
+  ManagerRosterResponse,
+  ManagerRosterRowInput,
+  ManagerRosterUploadResponse,
   MasterParseResult,
   MasterUploadResponse,
   RolePlanMappingInput,
@@ -11,7 +14,10 @@ import {
   assembleHires,
   completionUpsertParams,
   hireUpsertParams,
+  INSERT_MANAGER_SQL,
+  managerInsertParams,
   planDefParams,
+  rowToManager,
   rowToMappingRule,
   UPSERT_COMPLETION_SQL,
   UPSERT_HIRE_SQL,
@@ -113,6 +119,56 @@ app.post('/api/onboarding/uploads/completion-report', async (c) => {
   await c.env.DB.batch([...binds, historyStmt]);
 
   const response: CompletionUploadResponse = { processed: body.rows.length, matchedExact, matchedToken, unmatched };
+  return c.json(response);
+});
+
+app.post('/api/onboarding/uploads/manager-roster', async (c) => {
+  const body = await c.req.json<{ filename?: string; rows?: ManagerRosterRowInput[] }>().catch(() => null);
+  if (!body || !Array.isArray(body.rows)) {
+    return c.json({ error: 'Body must include a rows[] array' }, 400);
+  }
+  if (body.rows.length > 5000) {
+    return c.json({ error: 'Too many rows in one upload (max 5000)' }, 400);
+  }
+  for (const r of body.rows) {
+    if (typeof r.email !== 'string' || !r.email || typeof r.displayName !== 'string' || !r.displayName) {
+      return c.json({ error: 'Every row needs an email and a displayName' }, 400);
+    }
+  }
+
+  const now = new Date().toISOString();
+  const insertStmt = c.env.DB.prepare(INSERT_MANAGER_SQL);
+  const historyStmt = c.env.DB
+    .prepare(
+      `INSERT INTO onboarding_uploads (file_type, filename, uploaded_at, rows_processed, rows_matched, rows_unmatched)
+       VALUES ('manager_roster', ?, ?, ?, NULL, NULL)`,
+    )
+    .bind(body.filename ?? 'manager-roster.xlsx', now, body.rows.length);
+
+  // Full replace: the roster is a point-in-time snapshot, not a log to merge into.
+  // The DELETE and the inserts MUST stay in one batch() — D1 batches are single
+  // transactions, so a failure anywhere rolls back the delete too. Splitting them
+  // (or chunking the inserts) would let a failed upload leave the table empty.
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM manager_roster'),
+    ...body.rows.map((r) => insertStmt.bind(...managerInsertParams(r))),
+    historyStmt,
+  ]);
+
+  const response: ManagerRosterUploadResponse = { processed: body.rows.length };
+  return c.json(response);
+});
+
+app.get('/api/onboarding/managers', async (c) => {
+  const [managersResult, uploadResult] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM manager_roster ORDER BY display_name').all(),
+    c.env.DB.prepare(
+      `SELECT uploaded_at FROM onboarding_uploads WHERE file_type = 'manager_roster' ORDER BY uploaded_at DESC LIMIT 1`,
+    ).all(),
+  ]);
+  const managers = managersResult.results.map((r) => rowToManager(r as Record<string, unknown>));
+  const lastUploadedAt = (uploadResult.results[0]?.uploaded_at as string | undefined) ?? null;
+  const response: ManagerRosterResponse = { managers, lastUploadedAt };
   return c.json(response);
 });
 
