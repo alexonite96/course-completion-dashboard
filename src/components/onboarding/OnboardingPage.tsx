@@ -1,13 +1,15 @@
 // src/components/onboarding/OnboardingPage.tsx
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_RECENT_WINDOW_DAYS } from '../../../shared/onboarding-constants';
-import type { HireRecord, RolePlanMappingRule } from '../../../shared/onboarding-types';
+import type { HireRecord, ManagerRecord, RolePlanMappingRule } from '../../../shared/onboarding-types';
+import { findUnmatchedManagers } from '../../lib/managerMatch';
 import { overdueCsv } from '../../lib/onboardingCsv';
 import { buildHireJourney } from '../../lib/onboardingStatus';
-import { fetchHires, fetchMappingRules } from '../../onboarding-api';
+import { fetchHires, fetchManagerRoster, fetchMappingRules } from '../../onboarding-api';
 import HireDrawer from './HireDrawer';
 import HireTable from './HireTable';
 import ManagerLinksPanel from './ManagerLinksPanel';
+import ManagerRosterPanel from './ManagerRosterPanel';
 import MappingAdmin from './MappingAdmin';
 import OnboardingUploadModal from './OnboardingUploadModal';
 
@@ -17,19 +19,24 @@ const errMessage = (e: unknown) => (e instanceof Error ? e.message : 'Something 
 export default function OnboardingPage() {
   const [hires, setHires] = useState<HireRecord[]>([]);
   const [rules, setRules] = useState<RolePlanMappingRule[]>([]);
+  const [managers, setManagers] = useState<ManagerRecord[]>([]);
+  const [managerRosterUploadedAt, setManagerRosterUploadedAt] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [mappingOpen, setMappingOpen] = useState(false);
   const [managerLinksOpen, setManagerLinksOpen] = useState(false);
+  const [managerRosterOpen, setManagerRosterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setLoadError('');
-      const [h, r] = await Promise.all([fetchHires(), fetchMappingRules()]);
+      const [h, r, mgr] = await Promise.all([fetchHires(), fetchMappingRules(), fetchManagerRoster()]);
       setHires(h);
       setRules(r);
+      setManagers(mgr.managers);
+      setManagerRosterUploadedAt(mgr.lastUploadedAt);
     } catch (e) {
       setLoadError(errMessage(e));
     }
@@ -39,6 +46,7 @@ export default function OnboardingPage() {
 
   const today = todayIso();
   const journeys = useMemo(() => hires.map((h) => buildHireJourney(h, rules, today)), [hires, rules, today]);
+  const unmatchedManagers = useMemo(() => findUnmatchedManagers(hires, managers), [hires, managers]);
 
   const visible = useMemo(() => {
     if (showAll) return journeys;
@@ -87,6 +95,9 @@ export default function OnboardingPage() {
         <div className="flex gap-2">
           <button onClick={() => setManagerLinksOpen(true)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Manager links
+          </button>
+          <button onClick={() => setManagerRosterOpen(true)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Manager roster{unmatchedManagers.length > 0 ? ` · ${unmatchedManagers.length}` : ''}
           </button>
           <button onClick={() => setMappingOpen(true)} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Manage role mapping
@@ -154,6 +165,15 @@ export default function OnboardingPage() {
       )}
       {managerLinksOpen && (
         <ManagerLinksPanel hires={hires} onClose={() => setManagerLinksOpen(false)} />
+      )}
+      {managerRosterOpen && (
+        <ManagerRosterPanel
+          roster={managers}
+          lastUploadedAt={managerRosterUploadedAt}
+          unmatched={unmatchedManagers}
+          onClose={() => setManagerRosterOpen(false)}
+          onUploaded={() => void refresh()}
+        />
       )}
     </div>
   );
