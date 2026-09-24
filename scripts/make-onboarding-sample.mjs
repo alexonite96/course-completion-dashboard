@@ -50,7 +50,17 @@ const reportRows = [
 const reportWb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(reportWb, XLSX.utils.aoa_to_sheet([reportMetadata, reportHeaders, ...reportRows]), 'Sheet1');
 
+const managerHeaders = ['Email', 'First Name', 'Last Name', 'Employee Display Name', 'Department Name'];
+const managers = [
+  ['Maria.Rivera@dayforce.com', 'Maria', 'Rivera', 'Maria Rivera', 'Implementation'],
+  // Kevin Tan is intentionally left off the roster, so Kevin Adebayo and
+  // Old Hire Example's Hiring Manager text shows up as unmatched.
+];
+const managerWb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(managerWb, XLSX.utils.aoa_to_sheet([managerHeaders, ...managers]), 'Sheet1');
+
 mkdirSync('sample-data', { recursive: true });
 writeFileSync('sample-data/onboarding-master.xlsx', XLSX.write(masterWb, { type: 'buffer', bookType: 'xlsx' }));
 writeFileSync('sample-data/onboarding-completion-report.xlsx', XLSX.write(reportWb, { type: 'buffer', bookType: 'xlsx' }));
-console.log('Wrote sample-data/onboarding-master.xlsx and sample-data/onboarding-completion-report.xlsx');
+writeFileSync('sample-data/onboarding-manager-roster.xlsx', XLSX.write(managerWb, { type: 'buffer', bookType: 'xlsx' }));
+console.log('Wrote sample-data/onboarding-master.xlsx, sample-data/onboarding-completion-report.xlsx, and sample-data/onboarding-manager-roster.xlsx');
