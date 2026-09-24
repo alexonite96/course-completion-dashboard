@@ -1,4 +1,4 @@
-import type { CourseCompletionRecord, HireRecord, LearningPlanDefInput, NewHireInput, PlanCompletionRecord, RolePlanMappingRule } from '../../shared/onboarding-types';
+import type { CourseCompletionRecord, HireRecord, LearningPlanDefInput, ManagerRecord, ManagerRosterRowInput, NewHireInput, PlanCompletionRecord, RolePlanMappingRule } from '../../shared/onboarding-types';
 import { stripDiacritics } from '../../shared/nameMatch';
 
 export function slugify(name: string): string {
@@ -154,5 +154,25 @@ export function rowToMappingRule(row: Record<string, unknown>): RolePlanMappingR
     countryPattern: row.country_pattern as string | null,
     learningPlanTitle: row.learning_plan_title as string,
     priority: row.priority as number,
+  };
+}
+
+export const INSERT_MANAGER_SQL = `
+INSERT INTO manager_roster (email, first_name, last_name, display_name, department)
+VALUES (?, ?, ?, ?, ?)
+`;
+
+export function managerInsertParams(m: ManagerRosterRowInput): (string | null)[] {
+  return [m.email, m.firstName, m.lastName, m.displayName, m.department];
+}
+
+export function rowToManager(row: Record<string, unknown>): ManagerRecord {
+  return {
+    id: row.id as number,
+    email: row.email as string,
+    firstName: row.first_name as string,
+    lastName: row.last_name as string,
+    displayName: row.display_name as string,
+    department: row.department as string | null,
   };
 }

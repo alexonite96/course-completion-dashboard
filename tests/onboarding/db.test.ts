@@ -2,21 +2,24 @@
 import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { NewHireInput } from '../../shared/onboarding-types';
+import type { CourseCompletionRecord, ManagerRosterRowInput, NewHireInput } from '../../shared/onboarding-types';
 import {
   assembleHires,
   completionUpsertParams,
   hireUpsertParams,
+  INSERT_MANAGER_SQL,
+  managerInsertParams,
   planDefParams,
+  rowToManager,
   slugify,
   UPSERT_COMPLETION_SQL,
   UPSERT_HIRE_SQL,
   UPSERT_PLAN_DEF_SQL,
 } from '../../worker/onboarding/db';
-import type { CourseCompletionRecord } from '../../shared/onboarding-types';
 
 const migration = readFileSync('migrations/0002_onboarding.sql', 'utf8')
-  + readFileSync('migrations/0003_plan_completion_courses.sql', 'utf8');
+  + readFileSync('migrations/0003_plan_completion_courses.sql', 'utf8')
+  + readFileSync('migrations/0004_manager_roster.sql', 'utf8');
 
 const hire = (over: Partial<NewHireInput> = {}): NewHireInput => ({
   eeNumber: '100', fullName: 'Jane Cooper', department: 'Services', role: 'Services Consultant',
@@ -126,5 +129,41 @@ describe('assembleHires', () => {
     const hires = assembleHires(hireRows, completionRows);
     expect(hires.find((h) => h.id === 1)?.completions).toHaveLength(1);
     expect(hires.find((h) => h.id === 2)?.completions).toHaveLength(0);
+  });
+});
+
+describe('manager_roster replace', () => {
+  let db: Database.Database;
+  beforeEach(() => {
+    db = new Database(':memory:');
+    db.exec(migration);
+  });
+
+  const manager = (over: Partial<ManagerRosterRowInput> = {}): ManagerRosterRowInput => ({
+    email: 'maria.rivera@dayforce.com', firstName: 'Maria', lastName: 'Rivera',
+    displayName: 'Maria Rivera', department: 'Implementation', ...over,
+  });
+
+  it('inserts rows and maps them back with rowToManager', () => {
+    db.prepare(INSERT_MANAGER_SQL).run(...(managerInsertParams(manager()) as never[]));
+    const stored = db.prepare('SELECT * FROM manager_roster').all() as Record<string, unknown>[];
+    expect(stored).toHaveLength(1);
+    expect(rowToManager(stored[0])).toEqual({
+      id: stored[0].id,
+      email: 'maria.rivera@dayforce.com', firstName: 'Maria', lastName: 'Rivera',
+      displayName: 'Maria Rivera', department: 'Implementation',
+    });
+  });
+
+  it('inserts a fresh row for each roster entry, even a duplicated email (no upsert)', () => {
+    db.prepare(INSERT_MANAGER_SQL).run(...(managerInsertParams(manager()) as never[]));
+    db.prepare(INSERT_MANAGER_SQL).run(...(managerInsertParams(manager({ department: 'Support' })) as never[]));
+    expect(db.prepare('SELECT COUNT(*) AS n FROM manager_roster').get()).toEqual({ n: 2 });
+  });
+
+  it('treats a null department as null on read', () => {
+    db.prepare(INSERT_MANAGER_SQL).run(...(managerInsertParams(manager({ department: null })) as never[]));
+    const stored = db.prepare('SELECT * FROM manager_roster').all() as Record<string, unknown>[];
+    expect(rowToManager(stored[0]).department).toBeNull();
   });
 });
