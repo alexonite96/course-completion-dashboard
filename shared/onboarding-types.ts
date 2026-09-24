@@ -123,3 +123,34 @@ export interface HireJourney {
   week2: PlanJourney;
   overallStatus: OverallStatus;
 }
+
+export interface ManagerRosterRowInput {
+  email: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  department: string | null;
+}
+
+export interface ManagerRosterParseResult {
+  rows: ManagerRosterRowInput[];
+  skipped: ParseWarning[];
+}
+
+export interface ManagerRecord {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  department: string | null;
+}
+
+export interface ManagerRosterResponse {
+  managers: ManagerRecord[];
+  lastUploadedAt: string | null;
+}
+
+export interface ManagerRosterUploadResponse {
+  processed: number;
+}
