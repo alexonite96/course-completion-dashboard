@@ -100,3 +100,39 @@ export function matchPerson(
 
   return null;
 }
+
+/**
+ * Matches one already-combined name string (e.g. the master file's free-text
+ * `Hiring Manager` field) against a list of candidate full names (e.g. the
+ * manager roster's display names). Unlike `matchPerson`, neither side is
+ * pre-split into first/last — so tier 2 treats the query's first token as
+ * the first name and every remaining token as the surname to look for.
+ */
+export function matchName(query: string, candidates: MatchCandidate[]): MatchOutcome | null {
+  const normalizedCandidates = getNormalizedCandidates(candidates);
+  const normalizedQuery = normalizeName(query);
+  if (!normalizedQuery) return null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    if (normalizedCandidates[i].normalized === normalizedQuery) {
+      return { index: candidates[i].index, confidence: 'exact' };
+    }
+  }
+
+  const queryTokens = normalizedQuery.split(' ').filter(Boolean);
+  if (queryTokens.length < 2) return null;
+  const queryFirstCanonical = canonicalFirstName(queryTokens[0]);
+  const queryLastTokens = queryTokens.slice(1);
+
+  for (let i = 0; i < candidates.length; i++) {
+    const candTokens = normalizedCandidates[i].tokens;
+    if (candTokens.length === 0) continue;
+    const candFirstCanonical = normalizedCandidates[i].firstCanonical;
+    const hasAllLastTokens = queryLastTokens.every((t) => candTokens.includes(t));
+    if (hasAllLastTokens && candFirstCanonical === queryFirstCanonical) {
+      return { index: candidates[i].index, confidence: 'token' };
+    }
+  }
+
+  return null;
+}
