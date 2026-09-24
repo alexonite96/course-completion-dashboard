@@ -1509,4 +1509,9 @@ Expected: unchanged from before this plan — still works exactly as it did, sin
 Every prior upload in this checklist only ever *adds* a manager to the roster (Step 4, Step 6) — none of them exercise the roster's actual replace/delete behavior end-to-end. Using the same "Manager roster" panel, upload a roster xlsx that now **omits** "Maria Rivera" (build one with the same `scripts/make-onboarding-sample.mjs` pattern, removing her row from the `managers` array — or removing the Kevin Tan row you added in Step 6, so only one manager is present either way — and rerunning the script).
 Expected: after this upload, Jane Cooper and Sofia Marin (both under "Maria Rivera") now show up in the "Unmatched hiring managers" table and the button's badge count increases accordingly — confirming the upload genuinely replaced the roster's contents rather than merging into it.
 
+- [ ] **Step 9: Confirm an empty parse result can't be confirmed**
+
+In the "Manager roster" panel, select a .xlsx file whose Email/Employee Display Name columns are all blank (or otherwise parses to zero usable rows) — for example, take one of the sample files and clear those two columns' values in every data row before uploading.
+Expected: the preview shows "0 manager(s) ready to replace the current roster," and the "Replace roster" button is disabled — confirming it's not possible to accidentally wipe the entire roster with an empty upload.
+
 No commit for this task — it's verification, not code changes. If any step reveals a bug, fix it in the relevant task's files, re-run that task's tests, and re-verify from the affected step.
