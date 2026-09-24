@@ -32,7 +32,11 @@ export default function OnboardingPage() {
   const refresh = useCallback(async () => {
     try {
       setLoadError('');
-      const [h, r, mgr] = await Promise.all([fetchHires(), fetchMappingRules(), fetchManagerRoster()]);
+      const [h, r, mgr] = await Promise.all([
+        fetchHires(),
+        fetchMappingRules(),
+        fetchManagerRoster().catch(() => ({ managers: [], lastUploadedAt: null })),
+      ]);
       setHires(h);
       setRules(r);
       setManagers(mgr.managers);
