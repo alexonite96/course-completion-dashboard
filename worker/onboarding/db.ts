@@ -1,5 +1,5 @@
 import type { CourseCompletionRecord, HireRecord, LearningPlanDefInput, NewHireInput, PlanCompletionRecord, RolePlanMappingRule } from '../../shared/onboarding-types';
-import { stripDiacritics } from './nameMatch';
+import { stripDiacritics } from '../../shared/nameMatch';
 
 export function slugify(name: string): string {
   return stripDiacritics(name)

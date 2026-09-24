@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchPerson, normalizeName } from '../../worker/onboarding/nameMatch';
+import { matchPerson, normalizeName } from '../../shared/nameMatch';
 
 describe('normalizeName', () => {
   it('lowercases, strips accents and punctuation, collapses whitespace', () => {

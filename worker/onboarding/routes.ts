@@ -17,7 +17,7 @@ import {
   UPSERT_HIRE_SQL,
   UPSERT_PLAN_DEF_SQL,
 } from './db';
-import { matchPerson, type MatchCandidate } from './nameMatch';
+import { matchPerson, type MatchCandidate } from '../../shared/nameMatch';
 
 type Bindings = { DB: D1Database };
 
