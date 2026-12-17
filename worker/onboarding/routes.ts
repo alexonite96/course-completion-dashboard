@@ -130,8 +130,12 @@ app.post('/api/onboarding/uploads/manager-roster', async (c) => {
   if (body.rows.length > 5000) {
     return c.json({ error: 'Too many rows in one upload (max 5000)' }, 400);
   }
+  // An empty upload would delete the whole roster and insert nothing.
+  if (body.rows.length === 0) {
+    return c.json({ error: 'Upload at least one manager row' }, 400);
+  }
   for (const r of body.rows) {
-    if (typeof r.email !== 'string' || !r.email || typeof r.displayName !== 'string' || !r.displayName) {
+    if (!r || typeof r.email !== 'string' || !r.email || typeof r.displayName !== 'string' || !r.displayName) {
       return c.json({ error: 'Every row needs an email and a displayName' }, 400);
     }
   }

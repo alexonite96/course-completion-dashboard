@@ -15,12 +15,16 @@ export interface UnmatchedManager {
  * the master file.
  */
 export function findUnmatchedManagers(hires: HireRecord[], roster: ManagerRecord[]): UnmatchedManager[] {
+  // No roster uploaded yet (or it failed to load): nothing to validate against,
+  // so don't flag every hire.
+  if (roster.length === 0) return [];
   const candidates: MatchCandidate[] = roster.map((m, index) => ({ index, fullName: m.displayName }));
   const unmatched: UnmatchedManager[] = [];
   for (const hire of hires) {
-    if (!hire.hiringManager) continue;
-    if (!matchName(hire.hiringManager, candidates)) {
-      unmatched.push({ hireId: hire.id, hireName: hire.fullName, hiringManager: hire.hiringManager });
+    const text = hire.hiringManager?.trim();
+    if (!text) continue;
+    if (!matchName(text, candidates)) {
+      unmatched.push({ hireId: hire.id, hireName: hire.fullName, hiringManager: text });
     }
   }
   return unmatched;

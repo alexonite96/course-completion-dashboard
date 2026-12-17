@@ -38,10 +38,12 @@ describe('findUnmatchedManagers', () => {
     expect(findUnmatchedManagers([hire({ hiringManager: null })], [])).toEqual([]);
   });
 
-  it('returns everyone unmatched when the roster is empty', () => {
-    expect(findUnmatchedManagers([hire()], [])).toEqual([
-      { hireId: 1, hireName: 'Jane Cooper', hiringManager: 'Maria Rivera' },
-    ]);
+  it('flags nothing when the roster is empty (nothing to validate against)', () => {
+    expect(findUnmatchedManagers([hire()], [])).toEqual([]);
+  });
+
+  it('skips hires whose hiring manager text is only whitespace', () => {
+    expect(findUnmatchedManagers([hire({ hiringManager: '   ' })], [manager()])).toEqual([]);
   });
 
   it('flags every unmatched hire, leaving matched ones out, in input order', () => {

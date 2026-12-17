@@ -102,28 +102,32 @@ export default function ManagerRosterPanel({ roster, lastUploadedAt, unmatched, 
           </div>
         )}
 
-        <h3 className="mb-2 mt-6 text-sm font-bold text-slate-800">
-          Unmatched hiring managers{unmatched.length > 0 && ` (${unmatched.length})`}
-        </h3>
-        <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-left text-slate-500">
-            <tr>
-              <th className="py-1">Hire</th>
-              <th className="py-1">Hiring Manager text</th>
-            </tr>
-          </thead>
-          <tbody>
-            {unmatched.map((u) => (
-              <tr key={u.hireId} className="border-b border-slate-100">
-                <td className="py-1">{u.hireName}</td>
-                <td className="py-1 text-amber-700">{u.hiringManager}</td>
-              </tr>
-            ))}
-            {unmatched.length === 0 && (
-              <tr><td colSpan={2} className="py-4 text-center text-slate-400">Every hire's manager matches the roster.</td></tr>
-            )}
-          </tbody>
-        </table>
+        {roster.length > 0 && (
+          <>
+            <h3 className="mb-2 mt-6 text-sm font-bold text-slate-800">
+              Unmatched hiring managers{unmatched.length > 0 && ` (${unmatched.length})`}
+            </h3>
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-200 text-left text-slate-500">
+                <tr>
+                  <th className="py-1">Hire</th>
+                  <th className="py-1">Hiring Manager text</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatched.map((u) => (
+                  <tr key={u.hireId} className="border-b border-slate-100">
+                    <td className="py-1">{u.hireName}</td>
+                    <td className="py-1 text-amber-700">{u.hiringManager}</td>
+                  </tr>
+                ))}
+                {unmatched.length === 0 && (
+                  <tr><td colSpan={2} className="py-4 text-center text-slate-400">Every hire's manager matches the roster.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </>
+        )}
 
         <div className="mt-5 flex justify-end">
           <button onClick={onClose} className="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Close</button>
